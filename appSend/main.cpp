@@ -101,3 +101,4 @@ int main(int argc, char *argv[]) {
 }
 
 // g++ main.cpp -o stb_sender -lmosquitto
+//./stb_sender localhost user1 1234

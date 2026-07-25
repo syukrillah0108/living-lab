@@ -788,41 +788,6 @@ void serialThread(SerialPort& serial, Database& db, Logger& log, Config& cfg) {
             lastData = j;
             hasData  = true;
 
-            // ==========================================================
-            // TAMBAHAN: SINKRONISASI WAKTU LINUX DARI RTC STM32
-            // ==========================================================
-            /*
-            static bool timeSynced = false;
-            if (!timeSynced) {
-                std::string tgl = jS(j["date"]["tanggal"]); // Format dari STM32: DD/MM/YYYY
-                std::string wkt = jS(j["date"]["waktu"]);   // Format dari STM32: HH:MM:SS
-                
-                // Pastikan format string valid agar tidak error saat substring
-                if (tgl.length() == 10 && wkt.length() == 8) {
-                    // Konversi DD/MM/YYYY menjadi YYYY-MM-DD
-                    std::string yyyy = tgl.substr(6, 4);
-                    std::string mm = tgl.substr(3, 2);
-                    std::string dd = tgl.substr(0, 2);
-                    
-                    // Buat command shell: date -s 'YYYY-MM-DD HH:MM:SS'
-                    std::string cmd = "date -s '" + yyyy + "-" + mm + "-" + dd + " " + wkt + "' > /dev/null 2>&1";
-                    
-                    // Eksekusi command di Linux
-                    int res = system(cmd.c_str());
-                    if (res == 0) {
-                        log.info("Waktu Linux tersinkronisasi dengan RTC: " + yyyy + "-" + mm + "-" + dd + " " + wkt);
-                    } else {
-                        log.warn("Gagal set waktu Linux. Pastikan program punya akses root (sudo)!");
-                    }
-                    
-                    // Set flag true agar sinkronisasi hanya dilakukan 1x saat program baru jalan
-                    // (agar tidak nge-spam command `date` tiap detik/menit)
-                    //timeSynced = true; 
-                }
-            }
-            */
-            // ==========================================================
-
             if (j.contains("cfg")) {
                 std::lock_guard<std::mutex> lk(stm32cfgMutex);
                 auto& c = j["cfg"];
