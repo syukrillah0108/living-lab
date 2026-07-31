@@ -19,23 +19,22 @@ stm32-monitor/
 
 Tambahan syncron waktu dari RTC ke Sistem Linux
 
-
 ```c++
             static bool timeSynced = false;
             if (!timeSynced) {
                 std::string tgl = jS(j["date"]["tanggal"]); // Format dari STM32: DD/MM/YYYY
                 std::string wkt = jS(j["date"]["waktu"]);   // Format dari STM32: HH:MM:SS
-              
+            
                 // Pastikan format string valid agar tidak error saat substring
                 if (tgl.length() == 10 && wkt.length() == 8) {
                     // Konversi DD/MM/YYYY menjadi YYYY-MM-DD
                     std::string yyyy = tgl.substr(6, 4);
                     std::string mm = tgl.substr(3, 2);
                     std::string dd = tgl.substr(0, 2);
-                  
+                
                     // Buat command shell: date -s 'YYYY-MM-DD HH:MM:SS'
                     std::string cmd = "date -s '" + yyyy + "-" + mm + "-" + dd + " " + wkt + "' > /dev/null 2>&1";
-                  
+                
                     // Eksekusi command di Linux
                     int res = system(cmd.c_str());
                     if (res == 0) {
@@ -43,7 +42,7 @@ Tambahan syncron waktu dari RTC ke Sistem Linux
                     } else {
                         log.warn("Gagal set waktu Linux. Pastikan program punya akses root (sudo)!");
                     }
-                  
+                
                     // Set flag true agar sinkronisasi hanya dilakukan 1x saat program baru jalan
                     // (agar tidak nge-spam command `date` tiap detik/menit)
                     //timeSynced = true; 
@@ -52,8 +51,6 @@ Tambahan syncron waktu dari RTC ke Sistem Linux
 ```
 
 ---
-
-
 
 ## Install Cepat (Armbian/Ubuntu/Debian)
 
@@ -169,14 +166,15 @@ sudo systemctl stop stm32-monitor
 
 ## Troubleshooting
 
-| Masalah                            | Solusi                                                   |
-| ---------------------------------- | -------------------------------------------------------- |
-| `Permission denied /dev/ttyACM0` | `sudo usermod -aG dialout $USER` lalu re-login         |
-| `Gagal koneksi MySQL`            | Cek user/pass/nama DB di config                          |
-| `json.hpp not found`             | `make include/json.hpp`                                |
-| `mysql_config not found`         | `sudo apt install default-libmysqlclient-dev`          |
-| Tanggal STM32`01/01/2000`        | Baterai CR2032 di DS3231 habis, atau kirim`setdate`    |
-| DHT temp/hum`null`               | Cek kabel DHT21 ke pin PA0, tambah resistor pull-up 4.7k |
+| Masalah                            | Solusi                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| `Permission denied /dev/ttyACM0` | `sudo usermod -aG dialout $USER` lalu re-login                                   |
+| `Gagal koneksi MySQL`            | Cek user/pass/nama DB di config                                                    |
+| `json.hpp not found`             | `make include/json.hpp`                                                          |
+| `mysql_config not found`         | `sudo apt install default-libmysqlclient-dev`                                    |
+| Tanggal STM32`01/01/2000`        | Baterai CR2032 di DS3231 habis, atau kirim`setdate`                              |
+| Backup                             | mysqldump -h IP -P 3306 --skip-ssl -u user -ppwd stm32_monitor > living_lab.sql |
+| DHT temp/hum`null`               | Cek kabel DHT21 ke pin PA0, tambah resistor pull-up 4.7k                           |
 
 ---
 
