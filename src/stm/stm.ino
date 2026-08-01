@@ -1,9 +1,3 @@
-// =============================================================
-//  STM32 MONITOR v3.3 (TDS, Relay, SD Card, Boot Screen)
-//  Sensor: DHT11, BH1750, Soil Moisture x2, TDS Meter
-//  Output: OLED SSD1306, Relay x2, Serial JSON, MicroSD CSV
-// =============================================================
-
 #include <Wire.h>
 #include <BH1750.h>
 #include <Adafruit_GFX.h>
@@ -15,12 +9,9 @@
 #include <SPI.h>
 #include <SD.h>
 
-// =============================================================
-//  PIN & KONSTANTA
-// =============================================================
 #define DHTPIN        PA8
 #define DHTTYPE       DHT11
-#define SD_CS_PIN     PA1 // Pin CS untuk modul MicroSD
+#define SD_CS_PIN     PA1
 #define SOIL1_PIN     PA2
 #define SOIL2_PIN     PA3
 #define TDS_PIN       PA4
@@ -32,24 +23,17 @@
 #define OLED_ADDR     0x3C
 #define BH1750_ADDR   0x23
 
-// EEPROM Config
 #define EEPROM_MAGIC_ADDR    0
 #define EEPROM_CAL_ADDR      4
 #define EEPROM_SETTINGS_ADDR 32
 #define EEPROM_MAGIC_VAL     0x4046AABB 
 #define EEPROM_SET_MAGIC     0x4046CCDD
 
-// =============================================================
-//  OBJEK HARDWARE
-// =============================================================
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 BH1750           lightMeter(BH1750_ADDR);
 RTC_DS3231       rtc;
 DHT              dht(DHTPIN, DHTTYPE);
 
-// =============================================================
-//  STATE & DATA
-// =============================================================
 struct CalData {
   int s1_dry = 100; int s1_wet = 400;
   int s2_dry = 100; int s2_wet = 400;
@@ -75,19 +59,15 @@ struct SensorData {
 bool oledOK = false, rtcOK = false, linuxOnline = false, sdOK = false;
 uint8_t oledPage = 0;
 uint8_t dhtFailCount = 0;
-uint8_t bootCursorY = 12; // Posisi Y untuk teks di boot screen
+uint8_t bootCursorY = 12;
 
 char logFileName[16];
 
-// Timer Variables
 unsigned long lastDhtMs    = 0;
 unsigned long lastSendMs   = 0;
 unsigned long lastPongMs   = 0;
 unsigned long lastOledPage = 0;
 
-// =============================================================
-//  FUNGSI INISIALISASI, RELAY, BOOT SCREEN
-// =============================================================
 void loadEEPROM() {
   uint32_t magicCal = 0, magicSet = 0;
   EEPROM.get(EEPROM_MAGIC_ADDR, magicCal);
@@ -120,9 +100,6 @@ void printBootStatus(const char* name, bool ok) {
   delay(300); // Efek dramatis loading
 }
 
-// =============================================================
-//  SETUP
-// =============================================================
 void setup() {
   Serial.begin(115200);
   Serial.setTimeout(20);
@@ -150,34 +127,29 @@ void setup() {
     display.display();
     delay(500);
   }
-  
-  // 2. Inisialisasi & Cek RTC
+
   rtcOK = rtc.begin();
   if (rtcOK && rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
   printBootStatus("RTC   : ", rtcOK);
 
-  // 3. Inisialisasi & Cek MicroSD
   sdOK = SD.begin(SD_CS_PIN);
   printBootStatus("SDCard: ", sdOK);
 
-  // 4. Inisialisasi & Cek Sensor Cahaya
   sensor.luxOK = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE);
   printBootStatus("BH1750: ", sensor.luxOK);
 
-  // 5. Inisialisasi & Cek DHT11
   dht.begin();
   if (oledOK) {
     display.setCursor(0, bootCursorY);
-    display.print(F("DHT11 : WAIT...")); // DHT Butuh 2 detik sebelum bisa dibaca
+    display.print(F("DHT11 : WAIT...")); 
     display.display();
   }
   
-  delay(2000); // Tunggu sensor DHT stabil
+  delay(2000); 
   float t = dht.readTemperature();
   sensor.dhtOK = !isnan(t);
   
   if (oledOK) {
-    // Hapus tulisan "WAIT..." dengan blok hitam, lalu timpa dengan status aslinya
     display.fillRect(0, bootCursorY, 128, 10, BLACK);
     display.setCursor(0, bootCursorY);
     display.print(F("DHT11 : ")); 
@@ -190,9 +162,6 @@ void setup() {
   if (oledOK) display.clearDisplay();
 }
 
-// =============================================================
-//  LOOP UTAMA 
-// =============================================================
 void loop() {
   unsigned long now = millis();
   cekSerialJSON();
@@ -218,16 +187,13 @@ void loop() {
   delay(cfg.loop_delay_ms);
 }
 
-// =============================================================
-//  MODUL: LOGGING MICRO SD
-// =============================================================
 void logKeSD() {
   if (!sdOK || !rtcOK) return; 
 
   DateTime now = rtc.now();
   
-  // Format nama file: YYYYMMDD.csv 
-  snprintf(logFileName, sizeof(logFileName), "%04d%02d%02d.csv", now.year(), now.month(), now.day());
+  // Format nama file: YYMMDD.csv 
+  snprintf(logFileName, sizeof(logFileName), "%02d%02d%02d.csv", now.year(), now.month(), now.day());
 
   bool fileSudahAda = SD.exists(logFileName);
   File dataFile = SD.open(logFileName, FILE_WRITE);
@@ -258,9 +224,6 @@ void logKeSD() {
   }
 }
 
-// =============================================================
-//  MODUL: SERIAL HANDLER
-// =============================================================
 void cekSerialJSON() {
   if (!Serial.available()) return;
   String raw = Serial.readStringUntil('\n');
@@ -307,9 +270,6 @@ void cekSerialJSON() {
   }
 }
 
-// =============================================================
-//  MODUL: SENSOR & LOGIC
-// =============================================================
 void bacaDHT() {
   delay(10); 
   float t = dht.readTemperature();
@@ -354,9 +314,6 @@ void kontrolRelay() {
   applyRelay(RELAY2_PIN, sensor.r2);
 }
 
-// =============================================================
-//  MODUL: DISPLAY & OUTPUT
-// =============================================================
 void tampilOLED() {
   if (!oledOK) return;
   if (millis() - lastOledPage > 3000) {
@@ -413,7 +370,7 @@ void kirimDataSensor() {
   doc["ok"]["rtc"] = rtcOK; 
   doc["ok"]["dht"] = sensor.dhtOK; 
   doc["ok"]["lux"] = sensor.luxOK;
-  doc["ok"]["sd"]  = sdOK;         // Tambahan info SD Card di JSON
+  doc["ok"]["sd"]  = sdOK;
   doc["ok"]["linux"] = linuxOnline;
   
   serializeJson(doc, Serial); Serial.println();
