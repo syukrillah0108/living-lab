@@ -1,4 +1,4 @@
-# Rincian
+# Rincian 1
 
 | NO | Nama           | Pengeluaran | Bukti                                                                                                                                                                                                                |
 | -- | -------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +30,20 @@
 | 26 | Komponen       | Rp. 363.679 | [Bukti 1](./report/invoice_237865752203077-001.png)[Bukti 2](<./report/WhatsApp Image 2026-07-25 at 19.41.47.jpeg>)                                                                                                    |
 |    |                |             |                                                                                                                                                                                                                      |
 
-# Total
+## Total
 
 **Rp. 3.577.679**
+
+# Rincian 2
+
+| NO | Nama                            | Pengeluaran | Bukti                                                                                                                               |
+| -- | ------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1  | Komponen                        | Rp. 367.188 | [Bukti 1](./report/invoice_239254409277101-001.png) <br /> <br />[Bukti 2](<./report/WhatsApp Image 2026-08-11 at 14.20.25.jpeg>)  |
+| 2  | Komponen                        | Rp. 12.515  | [Bukti 1](./report/invoice_239254409277102-001.png)[Bukti 2](<./report/WhatsApp Image 2026-08-11 at 14.20.26(1).jpeg>)                |
+| 3  | Komponen**Rp. 526.156** . | Rp. 68.822  | [Bukti 1](./report/invoice_239254409277103-001.png)[Bukti 2](<./report/WhatsApp Image 2026-08-11 at 14.20.25(1).jpeg>)                |
+| 4  | Komponen                        | Rp. 18.179  | [Bukti 1](./report/invoice_239254409277100-001.png)[Bukti 2](<./report/WhatsApp Image 2026-08-11 at 14.20.26.jpeg>)                   |
+| 5  | Komponen                        | Rp. 59.452  | [Bukti 1](./report/invoice_239254409277104-001.png)[Bukti 2](<./report/WhatsApp Image 2026-08-11 at 14.20.25(2).jpeg>)                |
+
+## Total
+
+**Rp. **Rp. 526.156** .**

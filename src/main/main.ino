@@ -205,54 +205,62 @@ void loop() {
 
   delay(cfg.loop_delay_ms);
 }
-
 // =============================================================
 //  MODUL: SERIAL HANDLER
 // =============================================================
 void cekSerialJSON() {
-  if (!Serial.available()) return;
-  
-  char raw[128];
-  size_t len = Serial.readBytesUntil('\n', raw, sizeof(raw) - 1);
-  raw[len] = '\0'; 
-  
-  if (len < 5) return; 
-
-  if (strstr(raw, "\"pong\"")) { lastPongMs = millis(); return; }
-  if (strstr(raw, "\"ping\"")) { lastPongMs = millis(); Serial.println(F("{\"pong\":1}")); return; }
-  
-  if (strstr(raw, "\"setdate\"") && rtcOK) {
-    rtc.adjust(DateTime(
-      getJsonInt(raw, "\"y\"", 0), getJsonInt(raw, "\"m\"", 0), getJsonInt(raw, "\"d\"", 0),
-      getJsonInt(raw, "\"h\"", 0), getJsonInt(raw, "\"i\"", 0), getJsonInt(raw, "\"s\"", 0)
-    ));
-    Serial.println(F("{\"status\":\"date_set\"}")); return;
-  }
-
-  if (strstr(raw, "\"cal\"")) {
-    cal.s1_dry = getJsonInt(raw, "\"s1_dry\"", cal.s1_dry); 
-    cal.s1_wet = getJsonInt(raw, "\"s1_wet\"", cal.s1_wet);
-    cal.s2_dry = getJsonInt(raw, "\"s2_dry\"", cal.s2_dry); 
-    cal.s2_wet = getJsonInt(raw, "\"s2_wet\"", cal.s2_wet);
+  // Gunakan while agar bisa membaca beberapa baris pesan sekaligus (misal: pong + setdate)
+  while (Serial.available()) {
+    char raw[128];
+    size_t len = Serial.readBytesUntil('\n', raw, sizeof(raw) - 1);
+    raw[len] = '\0'; 
     
-    EEPROM.put(EEPROM_CAL_ADDR, cal);
-    Serial.println(F("{\"status\":\"cal_saved\"}"));
-  }
+    // Gunakan continue, bukan return
+    if (len < 5) continue; 
 
-  if (strstr(raw, "\"set\"")) {
-    cfg.relay_type = getJsonInt(raw, "\"relay_type\"", cfg.relay_type);
-    cfg.loop_delay_ms = getJsonInt(raw, "\"loop_delay\"", cfg.loop_delay_ms);
-    cfg.send_interval_ms = getJsonInt(raw, "\"send_interval\"", cfg.send_interval_ms);
+    if (strstr(raw, "\"pong\"")) { lastPongMs = millis(); continue; }
+    if (strstr(raw, "\"ping\"")) { lastPongMs = millis(); Serial.println(F("{\"pong\":1}")); continue; }
     
-    EEPROM.put(EEPROM_SETTINGS_ADDR, cfg);
-    applyRelay(RELAY1_PIN, sensor.r1); applyRelay(RELAY2_PIN, sensor.r2);
-    Serial.println(F("{\"status\":\"settings_saved\"}"));
-  }
+    if (strstr(raw, "\"setdate\"")) {
+      // Cek apakah RTC normal
+      if (rtcOK) {
+        rtc.adjust(DateTime(
+          getJsonInt(raw, "\"y\"", 0), getJsonInt(raw, "\"m\"", 0), getJsonInt(raw, "\"d\"", 0),
+          getJsonInt(raw, "\"h\"", 0), getJsonInt(raw, "\"i\"", 0), getJsonInt(raw, "\"s\"", 0)
+        ));
+        Serial.println(F("{\"status\":\"date_set\"}"));
+      } else {
+        // Berikan respons error ke Terminal Linux jika kabel RTC kendur
+        Serial.println(F("{\"status\":\"error\", \"msg\":\"Gagal: Modul RTC Offline (rtcOK=false)\"}"));
+      }
+      continue;
+    }
 
-  if (strstr(raw, "\"get_settings\"")) {
-    Serial.print(F("{\"settings\":{\"relay_type\":")); Serial.print(cfg.relay_type);
-    Serial.print(F(",\"loop_delay\":")); Serial.print(cfg.loop_delay_ms);
-    Serial.print(F(",\"send_interval\":")); Serial.print(cfg.send_interval_ms); Serial.println(F("}}"));
+    if (strstr(raw, "\"cal\"")) {
+      cal.s1_dry = getJsonInt(raw, "\"s1_dry\"", cal.s1_dry); 
+      cal.s1_wet = getJsonInt(raw, "\"s1_wet\"", cal.s1_wet);
+      cal.s2_dry = getJsonInt(raw, "\"s2_dry\"", cal.s2_dry); 
+      cal.s2_wet = getJsonInt(raw, "\"s2_wet\"", cal.s2_wet);
+      
+      EEPROM.put(EEPROM_CAL_ADDR, cal);
+      Serial.println(F("{\"status\":\"cal_saved\"}"));
+    }
+
+    if (strstr(raw, "\"set\"")) {
+      cfg.relay_type = getJsonInt(raw, "\"relay_type\"", cfg.relay_type);
+      cfg.loop_delay_ms = getJsonInt(raw, "\"loop_delay\"", cfg.loop_delay_ms);
+      cfg.send_interval_ms = getJsonInt(raw, "\"send_interval\"", cfg.send_interval_ms);
+      
+      EEPROM.put(EEPROM_SETTINGS_ADDR, cfg);
+      applyRelay(RELAY1_PIN, sensor.r1); applyRelay(RELAY2_PIN, sensor.r2);
+      Serial.println(F("{\"status\":\"settings_saved\"}"));
+    }
+
+    if (strstr(raw, "\"get_settings\"")) {
+      Serial.print(F("{\"settings\":{\"relay_type\":")); Serial.print(cfg.relay_type);
+      Serial.print(F(",\"loop_delay\":")); Serial.print(cfg.loop_delay_ms);
+      Serial.print(F(",\"send_interval\":")); Serial.print(cfg.send_interval_ms); Serial.println(F("}}"));
+    }
   }
 }
 
@@ -315,7 +323,7 @@ void tampilOLED() {
     display.setCursor(0, 3);
     if (sensor.dhtOK) { display.print(F("T:")); display.print(sensor.temp, 1); display.print(F("C H:")); display.print((int)sensor.hum); display.print(F("% ")); } 
     else display.print(F("T:-- H:--       "));
-    
+
     display.setCursor(0, 5);
     display.print(F("L:")); if (sensor.luxOK) display.print((int)sensor.lux); else display.print(F("---"));
     display.print(F(" TDS:")); display.print((int)sensor.tds); display.print(F("   "));
